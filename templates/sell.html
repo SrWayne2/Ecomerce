@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vender Producto | ElectryControl</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .sell-container {
+            max-width: 600px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .sell-container h2 {
+            color: #008779;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo" style="text-decoration:none;">
+            <span class="icon"><i class="fa-solid fa-microchip"></i></span>
+            <span class="text">Electry<span class="highlight">Control</span></span>
+        </a>
+        <div class="nav-links">
+            <a href="/" class="login-btn"><i class="fa-solid fa-home"></i> Volver al Inicio</a>
+        </div>
+    </nav>
+
+    <div class="sell-container">
+        <h2>Publicar Nuevo Componente</h2>
+        <form action="/sell" method="POST" class="auth-form" style="display:block;" enctype="multipart/form-data">
+            <div class="input-group">
+                <label>Nombre del Producto *</label>
+                <input type="text" name="name" placeholder="Ej. Arduino Uno R3" required>
+            </div>
+            <div class="input-group">
+                <label>Precio (COP) *</label>
+                <input type="number" name="price" placeholder="Ej. 45000" required>
+            </div>
+            <div class="input-group">
+                <label>Estado *</label>
+                <select name="condition" required
+                    style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Inter', sans-serif;">
+                    <option value="Nuevo">Nuevo</option>
+                    <option value="Usado - Como Nuevo">Usado - Como Nuevo</option>
+                    <option value="Usado">Usado</option>
+                    <option value="Para Repuestos">Para Repuestos</option>
+                    <option value="Varios">Varios</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Categoría *</label>
+                <select name="category" required
+                    style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Inter', sans-serif;">
+                    <option value="Microcontroladores">Microcontroladores</option>
+                    <option value="Switch o Botones">Switch o Botones</option>
+                    <option value="Sensores">Sensores</option>
+                    <option value="Actuadores">Actuadores</option>
+                    <option value="Proyectos">Proyectos</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Stock Disponible (Cantidad) *</label>
+                <input type="number" name="stock" value="1" min="1" required>
+            </div>
+            <div class="input-group">
+                <label>Subir Imagen (Opcional)</label>
+                <input type="file" name="image" accept="image/*"
+                    style="width: 100%; padding: 10px; border: 1px dashed #008779; background: #f8fafc; cursor: pointer;">
+                <p style="font-size: 0.8rem; color: #64748B; margin-top: 5px;">Se recomienda subir fotos reales del
+                    componente.</p>
+            </div>
+            <div class="input-group">
+                <label>Descripción *</label>
+                <textarea name="description" rows="4"
+                    placeholder="Detalles sobre el componente, semestre en que se usó, qué incluye..." required
+                    style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Inter', sans-serif; resize: vertical;"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Publicar Componente</button>
+        </form>
+    </div>
+</body>
+
+</html>

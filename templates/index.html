@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElectryControl | UCC</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="/" class="logo" style="text-decoration:none;">
+            <span class="icon"><i class="fa-solid fa-microchip"></i></span>
+            <span class="text">Electry<span class="highlight">Control</span></span>
+        </a>
+        <div class="search-bar" style="position: relative;">
+            <input type="text" id="searchInput" placeholder="Buscar componentes (ej. Arduino, Resistencias)..."
+                autocomplete="off">
+            <button><i class="fa-solid fa-search"></i></button>
+            <div id="searchDropdown" class="search-dropdown"></div>
+        </div>
+        <div class="nav-links">
+            {% if current_user.is_authenticated %}
+            <span style="font-weight: 600; color: #444; margin-right: 15px; cursor: pointer;" onclick="openEditProfileModal()" title="Editar Perfil">
+                Hola, {{ current_user.name.split(' ')[0] }} <i class="fa-solid fa-pen" style="font-size: 0.8em; margin-left: 5px;"></i>
+            </span>
+            <a href="{{ url_for('logout') }}" class="login-btn"><i class="fa-solid fa-sign-out-alt"></i> Salir</a>
+            <a href="{{ url_for('sell') }}" class="sell-btn"><i class="fa-solid fa-plus"></i> Vender</a>
+            {% else %}
+            <a href="#" class="login-btn" onclick="toggleModal()"><i class="fa-solid fa-user"></i> Iniciar Sesión /
+                Registro</a>
+            <a href="#" class="sell-btn" onclick="toggleModal()"><i class="fa-solid fa-plus"></i> Vender</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Flashes -->
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    <div style="background-color: #f8d7da; color: #721c24; padding: 10px; text-align: center;">
+        {% for message in messages %}
+        <p style="margin:0;">{{ message }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Hero Section -->
+    <header class="hero">
+        <div class="hero-content">
+            <h1>Componentes que conectan <span>tu futuro</span></h1>
+            <p>La plataforma exclusiva para estudiantes de la Universidad Cooperativa de Colombia. Compra y vende
+                componentes electrónicos de semestres pasados, dales una segunda vida y ahorra en tus proyectos.</p>
+            <div class="hero-buttons">
+                <a href="#productos" class="btn btn-primary">Ver Productos</a>
+                {% if not current_user.is_authenticated %}
+                <a href="#" class="btn btn-secondary" onclick="toggleModal('register')">Crear Cuenta</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="hero-image">
+            <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80"
+                alt="Electrónica">
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="productos" class="container">
+        <section class="section-title">
+            <h2>Últimos Componentes Publicados</h2>
+            <p>Encuentra lo que necesitas para tu próximo laboratorio.</p>
+        </section>
+
+        <div class="categories-filter">
+            <button class="category-btn active" onclick="filterCategory('Todos')">Todos</button>
+            <button class="category-btn" onclick="filterCategory('Microcontroladores')">Microcontroladores</button>
+            <button class="category-btn" onclick="filterCategory('Switch o Botones')">Switch o Botones</button>
+            <button class="category-btn" onclick="filterCategory('Sensores')">Sensores</button>
+            <button class="category-btn" onclick="filterCategory('Actuadores')">Actuadores</button>
+            <button class="category-btn" onclick="filterCategory('Proyectos')">Proyectos</button>
+        </div>
+
+        <div class="products-grid">
+            {% if products %}
+            {% for product in products %}
+            <div class="card" data-category="{{ product.category }}">
+                <div class="card-img">
+                    <img src="{{ product.image_url }}" alt="{{ product.name }}">
+                    <span class="badge">{{ product.condition }}</span>
+                </div>
+                <div class="card-content">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <h3 style="flex: 1;">{{ product.name }}</h3>
+                        <span style="font-size: 0.8em; background: #E2E8F0; padding: 2px 8px; border-radius: 12px; white-space: nowrap;">Disp: {{ product.stock }}</span>
+                    </div>
+                    <p style="font-size: 0.85em; color: var(--color-aguamarina); font-weight: 600; margin-bottom: 5px;">{{ product.category }}</p>
+                    <p class="price">${{ "{:,.0f}".format(product.price).replace(',', '.') }} COP</p>
+                    <p class="desc">{{ product.description }}</p>
+
+                    {% if current_user.is_authenticated %}
+                    <div class="seller-info">
+                        <div class="avatar" style="text-transform:uppercase;">{{ product.seller.name[0] }}</div>
+                        <div>
+                            <span style="display:block; font-weight:600;">{{ product.seller.name }}</span>
+                            {% set avg = product.seller.average_rating %}
+                            {% if avg > 0 %}
+                            <span style="font-size: 0.85em; color: #ffc107;"><i class="fa-solid fa-star"></i> {{ avg }} ({{ product.seller.rating_count }})</span>
+                            {% else %}
+                            <span style="font-size: 0.85em; color: #aaa;">Sin calificaciones</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if product.seller.id == current_user.id %}
+                    <div class="contact-actions" style="margin-top: 15px; display: flex; gap: 10px; flex-direction: column;">
+                        <a href="{{ url_for('edit_product', product_id=product.id) }}" class="btn btn-primary" style="width: 100%; text-decoration: none; text-align: center;"><i class="fa-solid fa-pen"></i> Editar Publicación</a>
+                        <form action="{{ url_for('delete_product', product_id=product.id) }}" method="POST" style="width: 100%;" onsubmit="return confirm('¿Seguro que deseas eliminar esta publicación?');">
+                            <button type="submit" class="btn btn-secondary" style="width: 100%; border-color: #dc3545; color: #dc3545; background: transparent;"><i class="fa-solid fa-trash"></i> Eliminar Publicación</button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="contact-actions" style="grid-template-columns: 1fr;">
+                        <form action="/add_cart" method="POST" style="width: 100%;">
+                            <input type="hidden" name="product_id" value="{{ product.id }}">
+                            <input type="hidden" name="qty" value="1">
+                            <button type="submit" class="btn btn-primary" style="width: 100%;"><i class="fa-solid fa-cart-plus"></i> Añadir al Carrito</button>
+                        </form>
+                    </div>
+                    <div class="extra-actions" style="margin-top: 10px; display: flex; gap: 10px;">
+                        <button onclick="openReportModal('{{ product.id }}')" class="btn btn-secondary" style="flex:1; font-size: 0.8em; padding: 8px;"><i class="fa-solid fa-flag"></i> Reportar</button>
+                        <button onclick="openRateModal('{{ product.seller.id }}', '{{ product.seller.name }}')" class="btn btn-secondary" style="flex:1; font-size: 0.8em; padding: 8px;"><i class="fa-solid fa-star"></i> Calificar</button>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div style="text-align: center; margin-top: 15px;">
+                        <button onclick="toggleModal()" class="btn btn-secondary" style="width: 100%; border: 1px dashed var(--color-aguamarina); background: transparent; color: var(--color-aguamarina);">
+                            <i class="fa-solid fa-lock"></i> Inicia sesión para interactuar
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #666;">
+                <h3>No hay componentes publicados aún.</h3>
+                <p>¡Sé el primero en vender tus componentes usados!</p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    {% if current_user.is_authenticated %}
+    <!-- Floating Cart Button -->
+    <a href="#" class="cart-floating" onclick="document.getElementById('cart-modal').style.display='flex'; return false;">
+        <i class="fa-solid fa-cart-shopping"></i>
+        {% if cart_count and cart_count > 0 %}
+        <span class="cart-count">{{ cart_count }}</span>
+        {% endif %}
+    </a>
+
+    <!-- Cart Modal -->
+    <div id="cart-modal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <span class="close-btn" onclick="document.getElementById('cart-modal').style.display='none'">&times;</span>
+            <h3 style="margin-bottom: 15px;"><i class="fa-solid fa-cart-shopping"></i> Tu Carrito de Compras</h3>
+            {% if cart_count and cart_count > 0 %}
+            <div style="max-height: 300px; overflow-y: auto; margin-bottom: 15px;">
+                {% for item in cart_items %}
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee;">
+                    <div>
+                        <strong>{{ item.product.name }}</strong> (x{{ item.qty }})
+                        <br><small style="color: #666;">Vendedor: {{ item.product.seller.name }}</small>
+                    </div>
+                    <div>
+                        <span style="color: var(--color-green); font-weight: bold;">${{ "{:,.0f}".format(item.product.price * item.qty).replace(',', '.') }}</span>
+                        <a href="{{ url_for('remove_cart', product_id=item.product.id) }}" style="color: red; margin-left:10px;" title="Remover"><i class="fa-solid fa-trash"></i></a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: bold; margin-bottom: 15px;">
+                <span>Total:</span>
+                <span>${{ "{:,.0f}".format(cart_total).replace(',', '.') }} COP</span>
+            </div>
+            <p style="font-size: 0.85em; color: #666; margin-bottom:15px; text-align:center;">Al hacer el pedido, enviaremos un correo automatizado a cada proveedor.</p>
+            <form action="{{ url_for('checkout') }}" method="POST">
+                <button type="submit" class="btn btn-primary btn-block"><i class="fa-solid fa-paper-plane"></i> Hacer Pedido a todos los vendedores</button>
+            </form>
+            {% else %}
+            <p style="text-align: center; color: #666; padding: 20px;">Tu carrito está vacío.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-logo">Electry<span>Control</span></div>
+            <p>Proyecto para la Universidad Cooperativa de Colombia.</p>
+        </div>
+    </footer>
+
+    <!-- Login/Register Modal -->
+    <div id="auth-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="toggleModal()">&times;</span>
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('login')">Ingresar</button>
+                <button class="tab" onclick="switchTab('register')">Registrarse</button>
+            </div>
+
+            <form id="login-form" class="auth-form active" action="/login" method="POST">
+                <h3>¡Bienvenido de nuevo!</h3>
+                <div class="input-group">
+                    <label>Correo Institucional (@ucc.edu.co)</label>
+                    <input type="email" name="email" placeholder="ejemplo@ucc.edu.co" required>
+                </div>
+                <div class="input-group">
+                    <label>Contraseña</label>
+                    <input type="password" name="password" placeholder="••••••••" required>
+                    <div style="text-align: right; margin-top: 5px;">
+                        <a href="#" onclick="openForgotModal(); return false;" style="font-size: 0.85em; color: var(--color-aguamarina); text-decoration: none;">¿Olvidaste tu contraseña?</a>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Iniciar Sesión</button>
+            </form>
+
+            <form id="register-form" class="auth-form" onsubmit="submitRegister(event)">
+                <div id="register-step-1">
+                    <h3>Únete a la comunidad</h3>
+                    <div class="input-group">
+                        <label>Nombre Completo</label>
+                        <input type="text" id="reg-name" name="name" placeholder="Tu nombre">
+                    </div>
+                    <div class="input-group">
+                        <label>Correo Institucional (@campusucc.edu.co)</label>
+                        <input type="email" id="reg-email" name="email" placeholder="ejemplo@campusucc.edu.co">
+                    </div>
+                    <div class="input-group">
+                        <label>Contraseña</label>
+                        <input type="password" id="reg-pass" name="password" placeholder="••••••••">
+                    </div>
+                    <div class="input-group">
+                        <label>Teléfono (WhatsApp)</label>
+                        <input type="text" id="reg-phone" name="phone" placeholder="573000000000">
+                    </div>
+                    <button type="button" id="reg-btn" class="btn btn-primary btn-block" onclick="submitRegister(event)">Registrarse</button>
+                    <div id="reg-msg" style="margin-top: 10px; font-size: 0.85em; text-align: center;"></div>
+                </div>
+
+                <div id="register-step-2" style="display: none;">
+                    <h3>Verifica tu Correo</h3>
+                    <p style="font-size: 0.9em; margin-bottom: 15px; color: #555;">Ingresa el código que acabamos de enviar a tu correo institucional.</p>
+                    <div class="input-group">
+                        <label>Código de Verificación (6 dígitos)</label>
+                        <input type="text" id="reg-code" required class="form-control" style="width:100%; padding:10px; margin-top:5px; border:1px solid #ddd; border-radius:5px;">
+                    </div>
+                    <button type="button" id="verify-reg-btn" onclick="submitVerifyReg()" class="btn btn-primary btn-block">Verificar y Crear Cuenta</button>
+                    <div id="verify-reg-msg" style="margin-top: 10px; font-size: 0.85em; text-align: center;"></div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Report Modal -->
+    <div id="report-modal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <span class="close-btn" onclick="closeModal('report-modal')">&times;</span>
+            <h3 style="margin-bottom: 15px;">Reportar Publicación</h3>
+            <form id="report-form" method="POST" action="">
+                <div class="input-group">
+                    <label>Motivo del reporte</label>
+                    <select name="reason" required class="form-control" style="width:100%; padding:10px; margin-top:5px; border:1px solid #ddd; border-radius:5px; background: #fff;">
+                        <option value="">Seleccione un motivo...</option>
+                        <option value="Contenido inapropiado">Contenido inapropiado</option>
+                        <option value="Fraude o estafa">Fraude o estafa</option>
+                        <option value="Información falsa">Información falsa</option>
+                        <option value="Artículo no corresponde a electrónica">Artículo no corresponde a electrónica</option>
+                        <option value="Otro">Otro</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" style="background-color: #dc3545;">Enviar Reporte</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rate Modal -->
+    <div id="rate-modal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <span class="close-btn" onclick="closeModal('rate-modal')">&times;</span>
+            <h3 id="rate-modal-title" style="margin-bottom: 15px;">Calificar a Vendedor</h3>
+            <form id="rate-form" method="POST" action="">
+                <div class="input-group">
+                    <label>Calificación (Estrellas)</label>
+                    <select name="stars" required class="form-control" style="width:100%; padding:10px; margin-top:5px; border:1px solid #ddd; border-radius:5px; background: #fff;">
+                        <option value="5">5 - Excelente</option>
+                        <option value="4">4 - Muy bueno</option>
+                        <option value="3">3 - Regular</option>
+                        <option value="2">2 - Malo</option>
+                        <option value="1">1 - Pésimo</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Mensaje (Opcional)</label>
+                    <select name="message" class="form-control" style="width:100%; padding:10px; margin-top:5px; border:1px solid #ddd; border-radius:5px; background: #fff;">
+                        <option value="">Sin mensaje</option>
+                        <option value="Muy bueno">Muy bueno</option>
+                        <option value="Bueno">Bueno</option>
+                        <option value="Regular">Regular</option>
+                        <option value="Malo">Malo</option>
+                        <option value="No me gustó">No me gustó</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Guardar Calificación</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="edit-profile-modal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <span class="close-btn" onclick="closeModal('edit-profile-modal')">&times;</span>
+            <h3 style="margin-bottom: 15px;">Editar Perfil</h3>
+            <form action="{{ url_for('edit_profile') }}" method="POST">
+                <div class="input-group">
+                    <label>Teléfono (WhatsApp)</label>
+                    <input type="text" name="phone" value="{{ current_user.phone }}" required class="form-control" style="width:100%; padding:10px; margin-top:5px; border:1px solid #ddd; border-radius:5px;">
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">Guardar Cambios</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Forgot Password Modal -->
+    <div id="forgot-modal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <span class="close-btn" onclick="closeModal('forgot-modal')">&times;</span>
+            <h3 style="margin-bottom: 15px;">Recuperar Contraseña</h3>
+            
+            <div id="forgot-step-1">
+                <p style="font-size: 0.9em; margin-bottom: 15px; color: #555;">Ingresa tu correo institucional y te enviaremos un código de verificación.</p>
+                <form id="forgot-form" onsubmit="submitForgot(event)">
+                    <div class="input-group">
+                        <label>Correo Institucional</label>
+                        <input type="email" id="forgot-email" required class="form-control" style="width:100%; padding:10px; margin-top:5px; border:1px solid #ddd; border-radius:5px;">
+                    </div>
+                    <button type="submit" id="forgot-btn" class="btn btn-primary btn-block">Enviar Código</button>
+                    <div id="forgot-msg" style="margin-top: 10px; font-size: 0.85em; text-align: center;"></div>
+                </form>
+            </div>
+
+            <div id="forgot-step-2" style="display: none;">
+                <p style="font-size: 0.9em; margin-bottom: 15px; color: #555;">Ingresa el código que hemos enviado a tu correo y tu nueva contraseña.</p>
+                <form id="reset-form" onsubmit="submitReset(event)">
+                    <div class="input-group">
+                        <label>Código de Verificación (6 dígitos)</label>
+                        <input type="text" id="reset-code" required class="form-control" style="width:100%; padding:10px; margin-top:5px; border:1px solid #ddd; border-radius:5px;">
+                    </div>
+                    <div class="input-group">
+                        <label>Nueva Contraseña</label>
+                        <input type="password" id="reset-password-input" required class="form-control" style="width:100%; padding:10px; margin-top:5px; border:1px solid #ddd; border-radius:5px;">
+                    </div>
+                    <button type="submit" id="reset-btn" class="btn btn-primary btn-block">Guardar Contraseña</button>
+                    <div id="reset-msg" style="margin-top: 10px; font-size: 0.85em; text-align: center;"></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleModal(forceTab = null) {
+            const modal = document.getElementById('auth-modal');
+            if (modal.style.display === "flex" && !forceTab) {
+                modal.style.display = "none";
+            } else {
+                modal.style.display = "flex";
+                if (forceTab) switchTab(forceTab);
+            }
+        }
+
+        function switchTab(tab) {
+            // Eliminar active de todos los tabs y forms
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+
+            if (tab === 'login') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('login-form').classList.add('active');
+            } else if (tab === 'register') {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('register-form').classList.add('active');
+                if (document.getElementById('register-step-1')) {
+                    document.getElementById('register-step-1').style.display = 'block';
+                    document.getElementById('register-step-2').style.display = 'none';
+                    document.getElementById('reg-msg').innerText = '';
+                    document.getElementById('verify-reg-msg').innerText = '';
+                }
+            }
+        }
+
+        function openReportModal(productId) {
+            document.getElementById('report-form').action = '/report_product/' + productId;
+            document.getElementById('report-modal').style.display = 'flex';
+        }
+
+        function openRateModal(sellerId, sellerName) {
+            document.getElementById('rate-form').action = '/rate_seller/' + sellerId;
+            document.getElementById('rate-modal-title').innerText = 'Calificar a ' + sellerName;
+            document.getElementById('rate-modal').style.display = 'flex';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        function openForgotModal() {
+            closeModal('auth-modal');
+            document.getElementById('forgot-modal').style.display = 'flex';
+            document.getElementById('forgot-step-1').style.display = 'block';
+            document.getElementById('forgot-step-2').style.display = 'none';
+            document.getElementById('forgot-msg').innerText = '';
+            document.getElementById('reset-msg').innerText = '';
+        }
+
+        function openEditProfileModal() {
+            document.getElementById('edit-profile-modal').style.display = 'flex';
+        }
+
+        async function submitRegister(e) {
+            try {
+                if (e && e.preventDefault) e.preventDefault();
+                
+                const name = document.getElementById('reg-name') ? document.getElementById('reg-name').value : '';
+                const email = document.getElementById('reg-email') ? document.getElementById('reg-email').value : '';
+                const pass = document.getElementById('reg-pass') ? document.getElementById('reg-pass').value : '';
+                const phone = document.getElementById('reg-phone') ? document.getElementById('reg-phone').value : '';
+                const btn = document.getElementById('reg-btn');
+                const msg = document.getElementById('reg-msg');
+                
+                alert("Validando...");
+            
+            if(!name || !email || !pass) {
+                alert("Faltan campos por llenar (Nombre, Correo o Contraseña).");
+                msg.style.color = 'red';
+                msg.innerText = 'Por favor, llena todos los campos obligatorios.';
+                return;
+            }
+
+            btn.innerText = 'Validando correo...';
+            btn.disabled = true;
+            
+            try {
+                const formData = new FormData();
+                formData.append('name', name);
+                formData.append('email', email);
+                formData.append('password', pass);
+                formData.append('phone', phone);
+                
+                const res = await fetch('/register', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    alert("¡Código enviado con éxito a tu correo!");
+                    msg.style.color = 'green';
+                    msg.innerText = data.message;
+                    setTimeout(() => {
+                        document.getElementById('register-step-1').style.display = 'none';
+                        document.getElementById('register-step-2').style.display = 'block';
+                    }, 500);
+                } else {
+                    alert("Error en el registro: " + data.message);
+                    msg.style.color = 'red';
+                    msg.innerText = data.message;
+                }
+            } catch (err) {
+                alert("Error fatal de conexión.");
+                msg.style.color = 'red';
+                msg.innerText = 'Error de conexión al registrarse.';
+            }
+            btn.innerText = 'Registrarse';
+            btn.disabled = false;
+        } catch (fatalErr) {
+            alert("Error crítico del navegador: " + fatalErr);
+        }
+    }
+
+        async function submitVerifyReg() {
+            const code = document.getElementById('reg-code').value;
+            const btn = document.getElementById('verify-reg-btn');
+            const msg = document.getElementById('verify-reg-msg');
+            
+            if(!code) return;
+            
+            btn.innerText = 'Verificando...';
+            btn.disabled = true;
+            
+            try {
+                const formData = new FormData();
+                formData.append('code', code);
+                
+                const res = await fetch('/verify_registration', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    msg.style.color = 'green';
+                    msg.innerText = data.message;
+                    setTimeout(() => {
+                        window.location.reload(); // Recargar página para mostrar sesión
+                    }, 1500);
+                } else {
+                    msg.style.color = 'red';
+                    msg.innerText = data.message;
+                }
+            } catch (err) {
+                msg.style.color = 'red';
+                msg.innerText = 'Error de conexión en verificación.';
+            }
+            btn.innerText = 'Verificar y Crear Cuenta';
+            btn.disabled = false;
+        }
+
+        async function submitForgot(e) {
+            e.preventDefault();
+            const email = document.getElementById('forgot-email').value;
+            const btn = document.getElementById('forgot-btn');
+            const msg = document.getElementById('forgot-msg');
+            
+            btn.innerText = 'Enviando...';
+            btn.disabled = true;
+            
+            try {
+                const formData = new FormData();
+                formData.append('email', email);
+                
+                const res = await fetch('/forgot_password', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    msg.style.color = 'green';
+                    msg.innerText = data.message;
+                    setTimeout(() => {
+                        document.getElementById('forgot-step-1').style.display = 'none';
+                        document.getElementById('forgot-step-2').style.display = 'block';
+                    }, 1500);
+                } else {
+                    msg.style.color = 'red';
+                    msg.innerText = data.message;
+                }
+            } catch (err) {
+                msg.style.color = 'red';
+                msg.innerText = 'Error de conexión.';
+            }
+            btn.innerText = 'Enviar Código';
+            btn.disabled = false;
+        }
+
+        async function submitReset(e) {
+            e.preventDefault();
+            const email = document.getElementById('forgot-email').value;
+            const code = document.getElementById('reset-code').value;
+            const newPassword = document.getElementById('reset-password-input').value;
+            const btn = document.getElementById('reset-btn');
+            const msg = document.getElementById('reset-msg');
+            
+            btn.innerText = 'Guardando...';
+            btn.disabled = true;
+            
+            try {
+                const formData = new FormData();
+                formData.append('email', email);
+                formData.append('code', code);
+                formData.append('new_password', newPassword);
+                
+                const res = await fetch('/reset_password', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                
+                if(data.success) {
+                    msg.style.color = 'green';
+                    msg.innerText = data.message;
+                    setTimeout(() => {
+                        closeModal('forgot-modal');
+                        toggleModal('login');
+                    }, 2000);
+                } else {
+                    msg.style.color = 'red';
+                    msg.innerText = data.message;
+                }
+            } catch (err) {
+                msg.style.color = 'red';
+                msg.innerText = 'Error de conexión.';
+            }
+            btn.innerText = 'Guardar Contraseña';
+            btn.disabled = false;
+        }
+
+        // Cierra los modales si se hace clic fuera de ellos
+        window.onclick = function (event) {
+            const authModal = document.getElementById('auth-modal');
+            const reportModal = document.getElementById('report-modal');
+            const rateModal = document.getElementById('rate-modal');
+            const forgotModal = document.getElementById('forgot-modal');
+            const editProfileModal = document.getElementById('edit-profile-modal');
+            
+            if (event.target == authModal) {
+                authModal.style.display = "none";
+            } else if (event.target == reportModal) {
+                reportModal.style.display = "none";
+            } else if (event.target == rateModal) {
+                rateModal.style.display = "none";
+            } else if (event.target == forgotModal) {
+                forgotModal.style.display = "none";
+            } else if (editProfileModal && event.target == editProfileModal) {
+                editProfileModal.style.display = "none";
+            }
+            
+            const cartModal = document.getElementById('cart-modal');
+            if (cartModal && event.target == cartModal) {
+                cartModal.style.display = "none";
+            }
+        }
+
+        function filterCategory(categoryName) {
+            // Update active styling on category buttons
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.innerText.trim() === categoryName) {
+                    btn.classList.add('active');
+                }
+            });
+
+            // Filter products
+            const cards = document.querySelectorAll('.products-grid .card');
+            let visibleCount = 0;
+            
+            cards.forEach(card => {
+                const cardCategory = card.getAttribute('data-category');
+                if (categoryName === 'Todos' || cardCategory === categoryName) {
+                    card.style.display = 'block';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+            
+            if (visibleCount === 0) {
+               // optional logic for when no products are matched
+            }
+        }
+
+        // Búsqueda Dinámica
+        const searchInput = document.getElementById('searchInput');
+        const searchDropdown = document.getElementById('searchDropdown');
+
+        if (searchInput) {
+            let debounceTimer;
+            searchInput.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                const query = this.value.trim();
+
+                if (query.length > 0) {
+                    debounceTimer = setTimeout(async () => {
+                        try {
+                            const response = await fetch(`/search?q=${encodeURIComponent(query)}`);
+                            const products = await response.json();
+
+                            searchDropdown.innerHTML = '';
+
+                            if (products.length > 0) {
+                                products.forEach(p => {
+                                    const item = document.createElement('a');
+                                    item.href = `#productos`;
+                                    item.className = 'search-item';
+
+                                    // Fallback text if no image
+                                    item.innerHTML = `
+                                        <img src="${p.image_url}" alt="${p.name}">
+                                        <div class="search-item-info">
+                                            <h4>${p.name}</h4>
+                                            <span>$${p.price.toLocaleString('es-CO')} COP</span>
+                                        </div>
+                                    `;
+                                    searchDropdown.appendChild(item);
+                                });
+                            } else {
+                                searchDropdown.innerHTML = '<div class="search-not-found">No se encontraron componentes</div>';
+                            }
+                            searchDropdown.style.display = 'block';
+                        } catch (e) {
+                            console.error("Error al buscar componentes", e);
+                        }
+                    }, 300); // 300ms delay para no saturar al servidor
+                } else {
+                    searchDropdown.style.display = 'none';
+                }
+            });
+
+            // Ocultar dropdown al hacer click fuera
+            document.addEventListener('click', function (e) {
+                if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) {
+                    searchDropdown.style.display = 'none';
+                }
+            });
+
+            // Mostrar al hacer click si tiene texto
+            searchInput.addEventListener('click', function () {
+                if (this.value.trim().length > 0 && searchDropdown.innerHTML !== '') {
+                    searchDropdown.style.display = 'block';
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

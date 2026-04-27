@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nueva Contraseña | ElectryControl</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .reset-container {
+            max-width: 400px;
+            margin: 80px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .reset-container h2 {
+            color: #008779;
+            margin-bottom: 25px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo" style="text-decoration:none;">
+            <span class="icon"><i class="fa-solid fa-microchip"></i></span>
+            <span class="text">Electry<span class="highlight">Control</span></span>
+        </a>
+    </nav>
+
+    <!-- Flashes -->
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    <div style="background-color: #f8d7da; color: #721c24; padding: 10px; text-align: center;">
+        {% for message in messages %}
+        <p style="margin:0;">{{ message }}</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <div class="reset-container">
+        <h2>Crear Nueva Contraseña</h2>
+        <form action="/reset-password" method="POST" class="auth-form" style="display:block; text-align:left;">
+            <div class="input-group">
+                <label>Nueva Contraseña *</label>
+                <input type="password" name="password" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Guardar y Entrar</button>
+        </form>
+    </div>
+</body>
+
+</html>

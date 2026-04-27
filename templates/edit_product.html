@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar Producto | ElectryControl</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .sell-container {
+            max-width: 600px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .sell-container h2 {
+            color: var(--color-aguamarina);
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo" style="text-decoration:none;">
+            <span class="icon"><i class="fa-solid fa-microchip"></i></span>
+            <span class="text">Electry<span class="highlight">Control</span></span>
+        </a>
+        <div class="nav-links">
+            <a href="/" class="login-btn"><i class="fa-solid fa-home"></i> Volver al Inicio</a>
+        </div>
+    </nav>
+
+    <div class="sell-container">
+        <h2>Editar Componente</h2>
+        <form action="{{ url_for('edit_product', product_id=product.id) }}" method="POST" class="auth-form" style="display:block;" enctype="multipart/form-data">
+            <div class="input-group">
+                <label>Nombre del Producto *</label>
+                <input type="text" name="name" value="{{ product.name }}" required>
+            </div>
+            <div class="input-group">
+                <label>Precio (COP) *</label>
+                <input type="number" name="price" value="{{ product.price }}" required>
+            </div>
+            <div class="input-group">
+                <label>Estado *</label>
+                <select name="condition" required
+                    style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Inter', sans-serif;">
+                    <option value="Nuevo" {% if product.condition == 'Nuevo' %}selected{% endif %}>Nuevo</option>
+                    <option value="Usado - Como Nuevo" {% if product.condition == 'Usado - Como Nuevo' %}selected{% endif %}>Usado - Como Nuevo</option>
+                    <option value="Usado" {% if product.condition == 'Usado' %}selected{% endif %}>Usado</option>
+                    <option value="Para Repuestos" {% if product.condition == 'Para Repuestos' %}selected{% endif %}>Para Repuestos</option>
+                    <option value="Varios" {% if product.condition == 'Varios' %}selected{% endif %}>Varios</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Categoría *</label>
+                <select name="category" required
+                    style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Inter', sans-serif;">
+                    <option value="Microcontroladores" {% if product.category == 'Microcontroladores' %}selected{% endif %}>Microcontroladores</option>
+                    <option value="Switch o Botones" {% if product.category == 'Switch o Botones' %}selected{% endif %}>Switch o Botones</option>
+                    <option value="Sensores" {% if product.category == 'Sensores' %}selected{% endif %}>Sensores</option>
+                    <option value="Actuadores" {% if product.category == 'Actuadores' %}selected{% endif %}>Actuadores</option>
+                    <option value="Proyectos" {% if product.category == 'Proyectos' %}selected{% endif %}>Proyectos</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Stock Disponible (Cantidad) *</label>
+                <input type="number" name="stock" value="{{ product.stock }}" min="1" required>
+            </div>
+            <div class="input-group" style="text-align: center;">
+                <label>Imagen Actual</label><br>
+                <img src="{{ product.image_url }}" alt="Imagen actual" style="max-width: 150px; border-radius: 8px; margin-bottom: 10px;">
+            </div>
+            <div class="input-group">
+                <label>Subir Nueva Imagen (Opcional)</label>
+                <input type="file" name="image" accept="image/*"
+                    style="width: 100%; padding: 10px; border: 1px dashed var(--color-aguamarina); background: #f8fafc; cursor: pointer;">
+                <p style="font-size: 0.8rem; color: #64748B; margin-top: 5px;">Déjalo vacío para mantener la imagen actual.</p>
+            </div>
+            <div class="input-group">
+                <label>Descripción *</label>
+                <textarea name="description" rows="4" required
+                    style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Inter', sans-serif; resize: vertical;">{{ product.description }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Guardar Cambios</button>
+        </form>
+    </div>
+</body>
+
+</html>
